@@ -23,19 +23,23 @@ Key features of jOOQ include:
 2.  **Build the project:**
 
     ```bash
-    .\mvnw.cmd clean install
+    mvn clean install
     ```
 
 3.  **Run the application:**
 
     ```bash
-    .\mvnw.cmd spring-boot:run
+    mvn spring-boot:run
     ```
 
 4.  **Access the application:**
 
-    Once the application is running, you can access the following endpoint:
+    Once the application is running, you can access the following endpoints:
 
     *   `http://localhost:8080/authors`
-
-    This will return a JSON array of all the authors in the database.
+    *   `http://localhost:8080/authors/{id}`
+    *   `http://localhost:8080/authors/stats`
+    *   `http://localhost:8080/books`
+    *   `http://localhost:8080/authors/{authorId}/books`
+    *   `http://localhost:8080/books/{bookId}/authors`
+    *   `http://localhost:8080/books/search?title={title}`
