@@ -2,19 +2,16 @@ package com.example.jooq;
 
 import com.example.jooq.db.tables.pojos.Author;
 import com.example.jooq.dto.AuthorDTO;
+import com.example.jooq.dto.AuthorStatsDTO;
 import org.jooq.DSLContext;
-import org.jooq.Record3;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 import java.util.List;
 
@@ -32,8 +29,8 @@ public class AuthorController {
     private DSLContext dsl;
 
     @GetMapping("/authors")
-    public List<Author> getAuthors() {
-        return dsl.selectFrom(AUTHOR).fetchInto(Author.class);
+    public List<AuthorDTO> getAuthors() {
+        return dsl.selectFrom(AUTHOR).fetchInto(AuthorDTO.class);
     }
 
     @GetMapping("/authors/{id}")
@@ -45,9 +42,9 @@ public class AuthorController {
                         multiset(
                                 select(BOOK.ID, BOOK.TITLE)
                                         .from(BOOK)
-                                        .join(com.example.jooq.db.tables.AuthorBook.AUTHOR_BOOK)
-                                        .on(BOOK.ID.eq(com.example.jooq.db.tables.AuthorBook.AUTHOR_BOOK.BOOK_ID))
-                                        .where(com.example.jooq.db.tables.AuthorBook.AUTHOR_BOOK.AUTHOR_ID.eq(AUTHOR.ID))
+                                        .join(AUTHOR_BOOK)
+                                        .on(BOOK.ID.eq(AUTHOR_BOOK.BOOK_ID))
+                                        .where(AUTHOR_BOOK.AUTHOR_ID.eq(AUTHOR.ID))
                         ).as("books").convertFrom(r -> r.into(com.example.jooq.db.tables.pojos.Book.class))
                 )
                 .from(AUTHOR)
@@ -56,25 +53,30 @@ public class AuthorController {
     }
 
     @GetMapping("/authors/stats")
-    public List<Record3<String, String, Integer>> getAuthorStats() {
+    public List<AuthorStatsDTO> getAuthorStats() {
         return dsl.select(
                         AUTHOR.FIRST_NAME,
                         AUTHOR.LAST_NAME,
-                        count(AUTHOR_BOOK.BOOK_ID).as("book_count")
+                        count(AUTHOR_BOOK.BOOK_ID).as("bookCount")
                 )
                 .from(AUTHOR)
                 .join(AUTHOR_BOOK).on(AUTHOR.ID.eq(AUTHOR_BOOK.AUTHOR_ID))
                 .groupBy(AUTHOR.ID)
-                .fetch();
+                .fetchInto(AuthorStatsDTO.class);
     }
 
     @PostMapping("/authors")
-    public void createAuthors(@RequestBody List<Author> authors) {
-        dsl.batchInsert(authors.stream().map(author -> dsl.newRecord(AUTHOR, author)).collect(Collectors.toList())).execute();
+    public void createAuthors(@RequestBody List<AuthorDTO> authors) {
+        dsl.batchInsert(authors.stream().map(authorDTO -> {
+            Author author = new Author();
+            author.setFirstName(authorDTO.getFirstName());
+            author.setLastName(authorDTO.getLastName());
+            return dsl.newRecord(AUTHOR, author);
+        }).toList()).execute();
     }
 
     @PutMapping("/authors/{id}")
-    public void updateAuthor(@PathVariable int id, @RequestBody Author author) {
+    public void updateAuthor(@PathVariable int id, @RequestBody AuthorDTO author) {
         dsl.update(AUTHOR)
                 .set(AUTHOR.FIRST_NAME, author.getFirstName())
                 .set(AUTHOR.LAST_NAME, author.getLastName())
